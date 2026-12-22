@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Weather Dashboard</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #c2e9fb, #81a4fd);
+    margin: 0;
+    padding: 25px;
+    min-height: 100vh;
+    color: #24344d;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px #0002;
+}
+
+h1, h2 {
+    text-align: center;
+}
+
+.search {
+    display: flex;
+    gap: 10px;
+    margin: 25px 0;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid #aaa;
+    border-radius: 7px;
+    font-size: 16px;
+}
+
+button {
+    padding: 12px 18px;
+    background: #1769aa;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #084b83;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid #ff9800;
+    outline-offset: 3px;
+}
+
+#status {
+    text-align: center;
+    margin: 15px;
+    font-weight: bold;
+}
+
+.error {
+    color: #c62828;
+}
+
+.success {
+    color: green;
+}
+
+.weather-box {
+    background: #e8f4ff;
+    padding: 25px;
+    text-align: center;
+    border-radius: 12px;
+    margin-top: 20px;
+}
+
+.temperature {
+    font-size: 48px;
+    font-weight: bold;
+    color: #1769aa;
+}
+
+.details {
+    display: flex;
+    justify-content: center;
+    gap: 35px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+}
+
+.forecast {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.day {
+    background: #f0f6fc;
+    padding: 15px 8px;
+    text-align: center;
+    border-radius: 10px;
+}
+
+.day p {
+    margin: 8px 0;
+}
+
+.recent {
+    margin-top: 25px;
+}
+
+#recentCities {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.recent button {
+    background: #64748b;
+}
+
+footer {
+    text-align: center;
+    margin-top: 25px;
+    color: #555;
+}
+
+@media(max-width: 600px) {
+    body {
+        padding: 10px;
+    }
+
+    .container {
+        padding: 15px;
+    }
+
+    .forecast {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .search {
+        flex-direction: column;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🌤 Weather Dashboard</h1>
+
+    <p style="text-align:center">
+        Search any city to check live weather
+    </p>
+
+    <div class="search">
+
+        <input
+            type="text"
+            id="cityInput"
+            placeholder="Enter city name"
+            aria-label="Enter city name"
+        >
+
+        <button onclick="searchWeather()">
+            Search
+        </button>
+
+    </div>
+
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <div id="weatherResult" hidden>
+
+        <div class="weather-box">
+
+            <h2 id="cityName"></h2>
+
+            <div id="weatherIcon"
+                 style="font-size:50px"></div>
+
+            <h3 id="description"></h3>
+
+            <div class="temperature" id="temperature"></div>
+
+            <div class="details">
+
+                <p>
+                    💨 Wind Speed:
+                    <b id="wind"></b> km/h
+                </p>
+
+                <p>
+                    💧 Humidity:
+                    <b id="humidity"></b>%
+                </p>
+
+                <p>
+                    🌡 Feels Like:
+                    <b id="feels"></b>°C
+                </p>
+
+            </div>
+
+        </div>
+
+        <h2>5 Day Weather Forecast</h2>
+
+        <div class="forecast" id="forecast"></div>
+
+    </div>
+
+    <div class="recent">
+
+        <h2>Recent Searches</h2>
+
+        <div id="recentCities"></div>
+
+    </div>
+
+    <footer>
+        Weather data provided by Open-Meteo API
+    </footer>
+
+</div>
+
+<script>
+
+// Weather description function
+
+function getWeather(code) {
+
+    if (code === 0)
+        return ["☀️", "Clear Sky"];
+
+    if (code <= 3)
+        return ["🌤️", "Partly Cloudy"];
+
+    if (code <= 48)
+        return ["🌫️", "Foggy"];
+
+    if (code <= 57)
+        return ["🌦️", "Drizzle"];
+
+    if (code <= 67)
+        return ["🌧️", "Rain"];
+
+    if (code <= 77)
+        return ["❄️", "Snow"];
+
+    if (code <= 82)
+        return ["🌧️", "Rain Showers"];
+
+    if (code <= 86)
+        return ["❄️", "Snow Showers"];
+
+    if (code <= 99)
+        return ["⛈️", "Thunderstorm"];
+
+    return ["🌡️", "Weather"];
+}
+
+
+// Search weather function
+
+async function searchWeather(city) {
+
+    const input = document.getElementById("cityInput");
+
+    city = (city || input.value).trim();
+
+    const status = document.getElementById("status");
+    const result = document.getElementById("weatherResult");
+
+    if (city === "") {
+
+        status.textContent = "Please enter a city name.";
+        status.className = "error";
+        result.hidden = true;
+        return;
+
+    }
+
+    status.textContent = "Loading weather data...";
+    status.className = "";
+    result.hidden = true;
+
+    try {
+
+        // Step 1: Get city coordinates
+
+        const geoURL =
+            "https://geocoding-api.open-meteo.com/v1/search?name="
+            + encodeURIComponent(city)
+            + "&count=1&language=en&format=json";
+
+        const geoResponse = await fetch(geoURL);
+
+        if (!geoResponse.ok) {
+            throw new Error("Unable to connect to weather service.");
+        }
+
+        const geoData = await geoResponse.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+            throw new Error("City not found. Please check the spelling.");
+        }
+
+        const place = geoData.results[0];
+
+        const latitude = place.latitude;
+        const longitude = place.longitude;
+
+        // Step 2: Fetch weather forecast
+
+        const weatherURL =
+            "https://api.open-meteo.com/v1/forecast"
+            + "?latitude=" + latitude
+            + "&longitude=" + longitude
+            + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m"
+            + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+            + "&timezone=auto&forecast_days=5";
+
+        const weatherResponse = await fetch(weatherURL);
+
+        if (!weatherResponse.ok) {
+            throw new Error("Weather data could not be loaded.");
+        }
+
+        const data = await weatherResponse.json();
+
+        // Step 3: Display current weather
+
+        const current = data.current;
+
+        const weather = getWeather(current.weather_code);
+
+        document.getElementById("cityName").textContent =
+            place.name + ", " + (place.country || "");
+
+        document.getElementById("weatherIcon").textContent =
+            weather[0];
+
+        document.getElementById("description").textContent =
+            weather[1];
+
+        document.getElementById("temperature").textContent =
+            Math.round(current.temperature_2m) + "°C";
+
+        document.getElementById("wind").textContent =
+            current.wind_speed_10m;
+
+        document.getElementById("humidity").textContent =
+            current.relative_humidity_2m;
+
+        document.getElementById("feels").textContent =
+            Math.round(current.apparent_temperature);
+
+        // Step 4: Display 5 day forecast
+
+        const forecast = document.getElementById("forecast");
+
+        forecast.innerHTML = "";
+
+        for (let i = 0; i < 5; i++) {
+
+            const dayWeather =
+                getWeather(data.daily.weather_code[i]);
+
+            const date = new Date(
+                data.daily.time[i] + "T12:00:00"
+            );
+
+            const dayName = date.toLocaleDateString(
+                "en-US",
+                { weekday: "short" }
+            );
+
+            const card = document.createElement("div");
+
+            card.className = "day";
+
+            const day = document.createElement("p");
+            day.textContent = dayName;
+
+            const icon = document.createElement("p");
+            icon.textContent = dayWeather[0];
+
+            const description = document.createElement("p");
+            description.textContent = dayWeather[1];
+
+            const temperature = document.createElement("p");
+            temperature.textContent =
+                Math.round(data.daily.temperature_2m_max[i])
+                + "° / "
+                + Math.round(data.daily.temperature_2m_min[i])
+                + "°C";
+
+            const rain = document.createElement("p");
+            rain.textContent =
+                "Rain: "
+                + (data.daily.precipitation_probability_max[i] ?? "N/A")
+                + "%";
+
+            card.append(day, icon, description, temperature, rain);
+
+            forecast.appendChild(card);
+
+        }
+
+        // Step 5: Save recent city
+
+        saveCity(place.name);
+
+        result.hidden = false;
+
+        status.textContent = "Weather updated successfully!";
+        status.className = "success";
+
+    }
+
+    catch (error) {
+
+        status.textContent = error.message;
+
+        status.className = "error";
+
+        result.hidden = true;
+
+    }
+
+}
+
+
+// Save last 5 searched cities
+
+function saveCity(city) {
+
+    let cities = JSON.parse(
+        localStorage.getItem("recentCities") || "[]"
+    );
+
+    cities = cities.filter(
+        item => item.toLowerCase() !== city.toLowerCase()
+    );
+
+    cities.unshift(city);
+
+    cities = cities.slice(0, 5);
+
+    localStorage.setItem(
+        "recentCities",
+        JSON.stringify(cities)
+    );
+
+    displayRecent();
+
+}
+
+
+// Display recent cities
+
+function displayRecent() {
+
+    const container =
+        document.getElementById("recentCities");
+
+    container.innerHTML = "";
+
+    const cities = JSON.parse(
+        localStorage.getItem("recentCities") || "[]"
+    );
+
+    cities.forEach(city => {
+
+        const button = document.createElement("button");
+
+        button.textContent = city;
+
+        button.addEventListener("click", function() {
+            document.getElementById("cityInput").value = city;
+            searchWeather(city);
+        });
+
+        container.appendChild(button);
+
+    });
+
+}
+
+
+// Enter key search
+
+document.getElementById("cityInput")
+.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+        searchWeather();
+    }
+
+});
+
+
+// Show saved cities when page opens
+
+displayRecent();
+
+</script>
+
+</body>
+</html>
